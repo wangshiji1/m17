@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>集装箱码头大数据分析平台</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
+</head>
+<body>
+    <div class="dashboard">
+        <header class="dashboard-header">
+            <div class="header-left">
+                <h1>🚢 集装箱码头大数据分析平台</h1>
+                <p>Container Terminal Big Data Analysis Platform</p>
+            </div>
+            <div class="header-center">
+                <div class="filter-panel">
+                    <div class="filter-item">
+                        <label>码头：</label>
+                        <select id="terminal-filter">
+                            <option value="">全部</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>航线：</label>
+                        <select id="route-filter">
+                            <option value="">全部</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>开始时间：</label>
+                        <input type="datetime-local" id="start-time">
+                    </div>
+                    <div class="filter-item">
+                        <label>结束时间：</label>
+                        <input type="datetime-local" id="end-time">
+                    </div>
+                    <button id="apply-filter" class="btn-primary">应用筛选</button>
+                    <button id="reset-filter" class="btn-secondary">重置</button>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="current-time" id="current-time"></div>
+                <button id="refresh-btn" class="btn-refresh">🔄 刷新数据</button>
+                <button id="export-report" class="btn-export">📊 导出报表</button>
+            </div>
+        </header>
+
+        <main class="dashboard-main">
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-icon">📦</div>
+                    <div class="metric-content">
+                        <h3>集装箱总数</h3>
+                        <p class="metric-value" id="total-containers">--</p>
+                        <span class="metric-label">Total Containers</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon">📊</div>
+                    <div class="metric-content">
+                        <h3>事件总数</h3>
+                        <p class="metric-value" id="total-events">--</p>
+                        <span class="metric-label">Total Events</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon">⏱️</div>
+                    <div class="metric-content">
+                        <h3>平均堆场停留</h3>
+                        <p class="metric-value" id="avg-yard-stay">--</p>
+                        <span class="metric-label">Avg Yard Stay (Hours)</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon">🚪</div>
+                    <div class="metric-content">
+                        <h3>平均闸口通行</h3>
+                        <p class="metric-value" id="avg-gate-pass">--</p>
+                        <span class="metric-label">Avg Gate Pass (Seconds)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-panel large">
+                    <div class="panel-header">
+                        <h3>📍 集装箱轨迹地图</h3>
+                        <div class="panel-controls">
+                            <input type="text" id="container-search" placeholder="输入箱号查询轨迹...">
+                            <button id="search-container" class="btn-small">查询</button>
+                        </div>
+                    </div>
+                    <div id="map-chart" class="chart-container"></div>
+                </div>
+
+                <div class="chart-panel medium">
+                    <div class="panel-header">
+                        <h3>🏗️ 堆场停留时长分析</h3>
+                    </div>
+                    <div id="yard-chart" class="chart-container"></div>
+                </div>
+
+                <div class="chart-panel medium">
+                    <div class="panel-header">
+                        <h3>🚪 闸口通行效率统计</h3>
+                    </div>
+                    <div id="gate-chart" class="chart-container"></div>
+                </div>
+
+                <div class="chart-panel small">
+                    <div class="panel-header">
+                        <h3>📈 堆场停留分布</h3>
+                    </div>
+                    <div id="yard-distribution" class="chart-container"></div>
+                </div>
+
+                <div class="chart-panel small">
+                    <div class="panel-header">
+                        <h3>⏰ 闸口小时效率</h3>
+                    </div>
+                    <div id="gate-hourly" class="chart-container"></div>
+                </div>
+
+                <div class="chart-panel medium">
+                    <div class="panel-header">
+                        <h3>🔄 流转链路分析</h3>
+                    </div>
+                    <div id="flow-chart" class="chart-container"></div>
+                </div>
+
+                <div class="chart-panel medium">
+                    <div class="panel-header">
+                        <h3>📊 航线效率对比</h3>
+                    </div>
+                    <div id="route-chart" class="chart-container"></div>
+                </div>
+
+                <div class="chart-panel large">
+                    <div class="panel-header">
+                        <h3>📋 实时数据列表</h3>
+                    </div>
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>箱号</th>
+                                    <th>时间</th>
+                                    <th>位置</th>
+                                    <th>状态</th>
+                                    <th>航线</th>
+                                    <th>码头</th>
+                                </tr>
+                            </thead>
+                            <tbody id="data-table-body">
+                                <tr><td colspan="6" class="loading">加载中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>数据加载中...</p>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
